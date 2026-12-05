@@ -149,6 +149,14 @@ revision `56a005855ea17e0b0958f73ec801ae140b0a1679`.
   (Bortnovskyi, Lucas, Miller, Vranesko, Watson, White, arXiv:2508.20222); its module
   `ClassicalGame.lean` contains the definition of the classical game on multisets, its terminal
   states and the shortest game length `n - Z(n)`.
+- [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers), file
+  `PaperLib/Combinatorics/ImpartialGame/ZeckendorfGame.lean` (first committed 4 December 2026):
+  Lean 4 formalization of the classical game on `ℕ →₀ ℕ`, with termination
+  (`zeckendorfDigraph_wellFounded_flip`), the terminal position
+  (`zeckendorfDigraph_isSink_iff_eq_zeckendorfBoard`,
+  `zeckendorfDigraph_terminal_eq_zeckendorfBoard`) and the winner theorem of Baird-Smith,
+  Epstein, Flint and Miller (`zeckendorfDigraph_single_zero_isPPosition_iff`). These three
+  results are also proved here, independently.
 - [facebookresearch/atlas-lean](https://github.com/facebookresearch/atlas-lean): Lean 4
   formalization of the accelerated Zeckendorf game
   (`MathlibExt/Combinatorics/AcceleratedZeckendorfGame.lean`) and the base-φ uniqueness lemma
