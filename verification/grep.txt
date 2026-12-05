@@ -1,0 +1,2 @@
++ grep -n -w -E 'sorry|admit|native_decide|axiom' *.lean
+no match

@@ -4,10 +4,30 @@ Lean 4 / Mathlib formalization of the two-player Zeckendorf game of Baird-Smith,
 Miller ([arXiv:1809.04881](https://arxiv.org/abs/1809.04881)) and of the collapse rule `011 → 100`
 on digit strings in the Fibonacci base and in base φ.
 
+The repository has two parts: the game and the collapse rule, which are the subject of the paper
+below, and the base-φ encoding of the non-negative elements of ℤ[φ] (section
+[Base-φ encodings of ℤ[φ]](#base-φ-encodings-of-ℤφ)), which is not in the paper.
+
+## Checking the claims
+
+`Statements.lean` imports only Mathlib. It contains the definitions (collapse step, game state,
+move, terminal state, play, winning and losing states, base-φ value, …) and one `def Name : Prop`
+for each theorem claimed here, with a docstring that gives the statement in words and names the
+proof. It contains no proofs of theorems and does not import any proof file, so it can be read on
+its own to see what is claimed.
+
+`Verify.lean` imports `Statements.lean` and the proof files. It first proves that each definition
+of `Statements.lean` agrees with the definition used in the proof files (by `rfl` where the two
+are the same expression, by induction for the inductive relations), and then proves
+`theorem name : Statements.Name` for every statement, each followed by `#print axioms name`.
+
+There are 39 statements; all 39 are proved in `Verify.lean`, with no hypotheses other than those
+written in the statements themselves.
+
 ## Paper
 
 `paper/zeckendorf_game.pdf` — J. C. Kerr, *The Zeckendorf game in Lean: termination, game length,
-and the second player's win*.
+and the second player's win*, Zenodo, 2026, [doi:10.5281/zenodo.24875611](https://doi.org/10.5281/zenodo.24875611).
 
 | Statement in the paper | Lean theorem |
 |---|---|
@@ -39,8 +59,46 @@ where `start n` is the list of `n` copies of `F₁` and `Loses s` says that the 
 from `s` loses against best play.
 
 The theorems above depend only on the axioms `propext`, `Classical.choice` and `Quot.sound`;
-`AxiomCheck.lean` prints the axioms of each of them. The finite cases `3 ≤ n ≤ 8` are proved by
-`decide`, that is, by evaluation in the Lean kernel.
+`Verify.lean` and `AxiomCheck.lean` print the axioms of each of them. The finite cases
+`3 ≤ n ≤ 8` are proved by `decide`, that is, by evaluation in the Lean kernel.
+
+Each row of the table has a statement in `Statements.lean` (Parts 1 to 3), named after the Lean
+theorem: `Step.value_eq` is `Statements.StepValueEq`, `player_two_wins` is
+`Statements.PlayerTwoWins`, and so on.
+
+## Base-φ encodings of ℤ[φ]
+
+`BergmanZPhi.lean` and `BergmanZPhiAdd.lean` treat the numbers `a + b φ` with `a`, `b` integers
+(Bergman's base-φ representation, 1957). A digit set is a finite set `s` of integer positions,
+its value is `phiValue s = ∑ i ∈ s, φ ^ i`, and it is collapsed (`PhiCollapsed s`) when it has
+no two adjacent positions. All names are in the namespace `Constant.HarmonicCollapse`.
+
+| Statement | `Statements.lean` | Lean theorem |
+|---|---|---|
+| B1. For integers `a`, `b` with `0 ≤ a + b φ` there is a collapsed digit set of value `a + b φ` | `ExistsCollapsedEncodingInt` | `exists_collapsed_encoding_int` |
+| B2. For integers `a`, `b` with `0 ≤ a + b φ` there is exactly one collapsed digit set of value `a + b φ` | `ExistsUniqueEncodingInt` | `existsUnique_encoding_int` |
+| B3. The value of every digit set is `a + b φ` for some integers `a`, `b`, and is non-negative | `PhiValueEqInt` | `phiValue_eq_int` |
+| B3. `a + b φ` determines the integers `a` and `b` | `IntCoeffUnique` | `int_coeff_unique` |
+| B3. A real number is the value of a digit set if and only if it is non-negative and of the form `a + b φ` | `EncodableIff` | `encodable_iff` |
+| B3. There is a bijection between collapsed digit sets and pairs `(a, b)` of integers with `0 ≤ a + b φ`, under which `s` corresponds to `(a, b)` exactly when `phiValue s = a + b φ` | `CollapsedEquivZPhiNonneg` | `collapsedEquivZPhiNonneg`, `collapsedEquivZPhiNonneg_eq_iff` |
+| B4. The value of the digit multiset `s + t` is `phiValue s + phiValue t` | `DigitsAddSum` | `digits_add_sum` |
+| B4. For collapsed `s`, `t`, `u` with pairs `(a, b)`, `(c, d)`, `(e, f)`: `(e, f) = (a + c, b + d)` if and only if the value of `u` is the value of the digit multiset `s + t` | `AddIff` | `collapsedEquivZPhiNonneg_add_iff` |
+| B4. For collapsed `s`, `t` with pairs `(a, b)`, `(c, d)` there is exactly one collapsed digit set with pair `(a + c, b + d)` | `ExistsUniqueAdd` | `existsUnique_collapsedEquivZPhiNonneg_add` |
+| B4. If moreover `s` and `t` are disjoint: `(e, f) = (a + c, b + d)` if and only if `u` is reached from `s ∪ t` by collapse steps `011 → 100` | `AddIffOfDisjoint` | `collapsedEquivZPhiNonneg_add_iff_of_disjoint` |
+
+In the proof files the pair of a collapsed digit set is given by the equivalence
+`collapsedEquivZPhiNonneg`, which is defined with `Classical.choice`. `Statements.lean` does not
+use it: the three statements `AddIff`, `ExistsUniqueAdd`, `AddIffOfDisjoint` quantify over
+integers `a`, `b` with `phiValue s = a + b φ` (which are unique by `IntCoeffUnique`), and
+`Verify.lean` derives them from the theorems of the proof files.
+
+What is not done: there is no rewriting relation on digit multisets (digits `≥ 2`), so for
+overlapping `s`, `t` the sum is characterised through values and not through rewriting steps; no
+ring structure is put on the pairs, and multiplication is not treated.
+
+The uniqueness part (two collapsed digit sets with the same value are equal) is
+`PhiCollapsed.eq_of_phiValue_eq` of `HarmonicCollapse.lean`; atlas-lean has a base-φ uniqueness
+lemma, `bergman_eq_of_value_eq` (see Related formalizations).
 
 ## Files
 
@@ -51,7 +109,15 @@ The theorems above depend only on the axioms `propext`, `Classical.choice` and `
 - `ZeckendorfGame.lean`: the game on states `ℕ →₀ ℕ`; value invariance, termination, the terminal
   state, the number of combining moves, the shortest game.
 - `ZeckendorfWinner.lean`: winning and losing states; the second player's win.
-- `AxiomCheck.lean`: `#print axioms` for the theorems in the table.
+- `HarmonicEncoding.lean`: every finite combination of powers of φ with natural-number
+  multiplicities has exactly one collapsed base-φ encoding.
+- `BergmanZPhi.lean`: existence and uniqueness of the collapsed encoding of `a + b φ ≥ 0` with
+  `a`, `b` integers; the equivalence between collapsed digit sets and pairs `(a, b)`.
+- `BergmanZPhiAdd.lean`: addition of pairs in terms of collapsed digit sets.
+- `Statements.lean`: the definitions and the statements, with Mathlib as only import.
+- `Verify.lean`: the bridges between the definitions of `Statements.lean` and those of the proof
+  files, a proof of every statement, and `#print axioms` for each.
+- `AxiomCheck.lean`: `#print axioms` for the theorems in the table of the paper.
 
 ## Build
 
@@ -60,15 +126,19 @@ Lean `v4.35.0` and Mathlib `v4.35.0` (see `lean-toolchain` and `lake-manifest.js
 ```bash
 lake exe cache get
 lake build
-lake env lean AxiomCheck.lean
+lake env lean Verify.lean
 ```
+
+`lake build` builds all the proof files, `Statements` and `Verify`. The only dependency is
+Mathlib (with the packages Mathlib itself depends on).
 
 ## Build record
 
-`verification/build.log` is the compiler output for the four files and `verification/axioms.txt`
-the output of `AxiomCheck.lean`. Both were produced by `verification/check.sh`, which compiles each
-file with `lean` 4.35.0 against a prebuilt Mathlib at revision
-`56a005855ea17e0b0958f73ec801ae140b0a1679`.
+`verification/build.log` is the output of `lake build` from an empty build directory,
+`verification/axioms.txt` the output of `Verify.lean` (one `#print axioms` line per statement),
+and `verification/grep.txt` the search of the Lean files for `sorry`, `admit`, `native_decide`
+and `axiom`. They were produced by `verification/check.sh` with Lean 4.35.0 and Mathlib at
+revision `56a005855ea17e0b0958f73ec801ae140b0a1679`.
 
 ## Related formalizations
 

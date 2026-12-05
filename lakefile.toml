@@ -1,5 +1,6 @@
 name = "zeckendorfGame"
-defaultTargets = ["HarmonicCollapse", "CollapseLength", "ZeckendorfGame", "ZeckendorfWinner"]
+defaultTargets = ["HarmonicCollapse", "CollapseLength", "ZeckendorfGame", "ZeckendorfWinner",
+  "HarmonicEncoding", "BergmanZPhi", "BergmanZPhiAdd", "Statements", "Verify"]
 
 [[require]]
 name = "mathlib"
@@ -17,3 +18,18 @@ name = "ZeckendorfGame"
 
 [[lean_lib]]
 name = "ZeckendorfWinner"
+
+[[lean_lib]]
+name = "HarmonicEncoding"
+
+[[lean_lib]]
+name = "BergmanZPhi"
+
+[[lean_lib]]
+name = "BergmanZPhiAdd"
+
+[[lean_lib]]
+name = "Statements"
+
+[[lean_lib]]
+name = "Verify"

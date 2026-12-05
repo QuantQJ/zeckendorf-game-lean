@@ -1,38 +1,39 @@
 #!/bin/sh
-# Compiles every file with `lean`, in dependency order, against a prebuilt Mathlib.
-# Usage, from the repository root:
-#   MATHLIB_LEAN_PATH=<LEAN_PATH of a built Mathlib at the pinned revision> sh verification/check.sh
-# `lean` (version 4.35.0) must be on PATH. Object files go to ./build, which is not tracked.
-# Writes verification/build.log and verification/axioms.txt; exits non-zero if a step fails.
-: "${MATHLIB_LEAN_PATH:?set MATHLIB_LEAN_PATH}"
-mkdir -p build
-rm -f build/*.olean verification/axioms.txt
-export LEAN_PATH="$PWD/build:$MATHLIB_LEAN_PATH"
+# Builds the whole project with Lake from a clean build directory and records the evidence.
+# Usage, from the repository root, with `lake` and `lean` 4.35.0 on PATH and the Mathlib of
+# `lake-manifest.json` available to Lake (for example after `lake exe cache get`):
+#   sh verification/check.sh
+# Writes verification/build.log (output of `lake build`), verification/axioms.txt (the
+# `#print axioms` lines of Verify.lean) and verification/grep.txt (search for forbidden keywords).
+# Exits non-zero if a step fails.
+status=0
+rm -rf .lake/build
 
-run() {
-  lean --version || return 1
-  for f in HarmonicCollapse CollapseLength ZeckendorfGame ZeckendorfWinner; do
-    echo "+ lean -o build/$f.olean $f.lean"
-    lean -o "build/$f.olean" "$f.lean"
-    rc=$?
-    echo "  exit status $rc"
-    [ "$rc" -eq 0 ] || return 1
-  done
-  echo "+ lean AxiomCheck.lean > verification/axioms.txt"
-  lean AxiomCheck.lean > verification/axioms.txt
+{
+  lean --version
+  echo "+ lake build"
+  lake build
   rc=$?
-  echo "  exit status $rc"
-  [ "$rc" -eq 0 ] || return 1
-  cat verification/axioms.txt
-  echo "+ grep -n 'sorry|native_decide|^axiom ' *.lean"
-  if grep -n 'sorry\|native_decide\|^axiom ' ./*.lean; then
-    echo "  matches found"
-    return 1
-  fi
-  echo "  no match"
-}
+  echo "exit status $rc"
+} > verification/build.log 2>&1
+[ "$rc" -eq 0 ] || status=1
 
-run > verification/build.log 2>&1
-status=$?
-cat verification/build.log
+lake env lean Verify.lean > verification/axioms.txt 2>&1 || status=1
+if grep -v 'depends on axioms: \[propext, Classical.choice, Quot.sound\]$' verification/axioms.txt; then
+  echo "unexpected line in verification/axioms.txt"
+  status=1
+fi
+
+{
+  echo "+ grep -n -w -E 'sorry|admit|native_decide|axiom' *.lean"
+  if grep -n -w -E 'sorry|admit|native_decide|axiom' ./*.lean; then
+    echo "matches found"
+  else
+    echo "no match"
+  fi
+} > verification/grep.txt 2>&1
+grep -q '^no match$' verification/grep.txt || status=1
+
+cat verification/build.log verification/grep.txt
+echo "axioms.txt: $(wc -l < verification/axioms.txt) lines"
 exit $status

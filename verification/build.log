@@ -1,46 +1,61 @@
 Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
-+ lean -o build/HarmonicCollapse.olean HarmonicCollapse.lean
-'Constant.HarmonicCollapse.existsUnique_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.collapse_eq_zeckendorf' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.existsUnique_phiCollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.PhiCollapsed.eq_of_phiValue_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-  exit status 0
-+ lean -o build/CollapseLength.olean CollapseLength.lean
-  exit status 0
-+ lean -o build/ZeckendorfGame.olean ZeckendorfGame.lean
-  exit status 0
-+ lean -o build/ZeckendorfWinner.olean ZeckendorfWinner.lean
-  exit status 0
-+ lean AxiomCheck.lean > verification/axioms.txt
-  exit status 0
-'Constant.HarmonicCollapse.Step.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.exists_collapsed' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.collapse_eq_zeckendorf' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.collapse_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.existsUnique_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.collapse_length' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.exists_collapse_of_length' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.PhiStep.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.PhiCollapsed.eq_of_phiValue_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Constant.HarmonicCollapse.existsUnique_phiCollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.Move.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.Move.potential_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.move_wellFounded' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.no_infinite_play' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.exists_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.terminal_iff_eq_zeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.value_zeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.count_zeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.play_combine_count' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.play_length_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.exists_shortest_play' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.wins_or_loses' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.not_wins_of_loses' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.move_st_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.evalTree_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.loses_st_of_nine_le' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.loses_st_small' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.player_two_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
-'ZeckendorfGame.player_one_wins_two' depends on axioms: [propext, Classical.choice, Quot.sound]
-+ grep -n 'sorry|native_decide|^axiom ' *.lean
-  no match
++ lake build
+⚠ [9047/9064] Built Statements (42s)
+warning: Statements.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [9049/9064] Built HarmonicCollapse (42s)
+warning: HarmonicCollapse.lean: imports `Mathlib` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+info: HarmonicCollapse.lean:319:0: 'Constant.HarmonicCollapse.existsUnique_collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: HarmonicCollapse.lean:320:0: 'Constant.HarmonicCollapse.collapse_eq_zeckendorf' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: HarmonicCollapse.lean:321:0: 'Constant.HarmonicCollapse.existsUnique_phiCollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: HarmonicCollapse.lean:322:0: 'Constant.HarmonicCollapse.PhiCollapsed.eq_of_phiValue_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [9051/9064] Built CollapseLength (19s)
+ℹ [9053/9064] Built HarmonicEncoding (19s)
+info: HarmonicEncoding.lean:136:0: 'Constant.HarmonicCollapse.existsUnique_encoding_natCast' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: HarmonicEncoding.lean:137:0: 'Constant.HarmonicCollapse.existsUnique_encoding_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: HarmonicEncoding.lean:138:0: 'Constant.HarmonicCollapse.Encodable.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [9055/9064] Built BergmanZPhi (18s)
+✔ [9057/9064] Built ZeckendorfGame (19s)
+✔ [9059/9064] Built BergmanZPhiAdd (18s)
+✔ [9061/9064] Built ZeckendorfWinner (21s)
+ℹ [9063/9064] Built Verify (28s)
+info: Verify.lean:193:0: 'Verify.stepValueEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:198:0: 'Verify.existsCollapsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:203:0: 'Verify.collapseEqZeckendorf' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:208:0: 'Verify.collapseUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:213:0: 'Verify.existsUniqueCollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:218:0: 'Verify.collapseLength' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:223:0: 'Verify.existsCollapseOfLength' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:230:0: 'Verify.phiStepValueEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:235:0: 'Verify.phiCollapsedEqOfValueEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:240:0: 'Verify.existsUniquePhiCollapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:247:0: 'Verify.moveValueEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:252:0: 'Verify.movePotentialLt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:257:0: 'Verify.moveWellFounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:262:0: 'Verify.noInfinitePlay' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:267:0: 'Verify.existsTerminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:272:0: 'Verify.terminalEqZeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:277:0: 'Verify.terminalIffEqZeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:282:0: 'Verify.valueZeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:287:0: 'Verify.countZeckState' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:292:0: 'Verify.playCombineCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:297:0: 'Verify.playLengthGe' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:302:0: 'Verify.existsShortestPlay' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:307:0: 'Verify.winsOrLoses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:312:0: 'Verify.notWinsOfLoses' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:317:0: 'Verify.moveStIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:322:0: 'Verify.losesStOfNineLe' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:327:0: 'Verify.losesStSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:332:0: 'Verify.playerTwoWins' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:337:0: 'Verify.playerOneWinsTwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:344:0: 'Verify.existsCollapsedEncodingInt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:349:0: 'Verify.existsUniqueEncodingInt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:354:0: 'Verify.phiValueEqInt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:358:0: 'Verify.intCoeffUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:363:0: 'Verify.encodableIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:369:0: 'Verify.collapsedEquivZPhiNonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:374:0: 'Verify.digitsAddSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:389:0: 'Verify.addIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:408:0: 'Verify.existsUniqueAdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Verify.lean:416:0: 'Verify.addIffOfDisjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (9064 jobs).
+exit status 0
