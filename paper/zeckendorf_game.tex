@@ -1,0 +1,392 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amssymb}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\fib}{\operatorname{fib}}
+\newcommand{\val}{\operatorname{value}}
+\newcommand{\cnt}{\operatorname{count}}
+\newcommand{\st}{\operatorname{st}}
+\newcommand{\start}{\operatorname{start}}
+\newcommand{\zs}{\operatorname{zeckState}}
+\newcommand{\Wins}{\operatorname{Wins}}
+\newcommand{\Loses}{\operatorname{Loses}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\emergencystretch=3em
+\raggedbottom
+\begin{document}
+\title[The Zeckendorf game in Lean]{The Zeckendorf game in Lean:\\ termination, game length, and the second player's win}
+\author{James C. Kerr}
+\date{December 5, 2026}
+\subjclass[2020]{Primary 91A46; Secondary 11B39, 68V20}
+\keywords{Zeckendorf game, Zeckendorf decomposition, Fibonacci numbers, combinatorial games, formal verification, Lean 4}
+\begin{abstract}
+The Zeckendorf game of Baird-Smith, Epstein, Flint and Miller is played on a list of Fibonacci numbers that
+starts as $n$ ones; a move combines two terms into one or splits two equal terms, and the player who moves last
+wins. We describe a formalization in Lean~4 with Mathlib of the following statements: every move preserves
+the sum of the list; every game terminates, with an explicit natural-number potential that decreases along each
+move; the terminal state is the Zeckendorf decomposition of $n$; every game on $n$ contains exactly $n-Z(n)$
+combining moves, where $Z(n)$ is the number of terms of that decomposition; the shortest game has $n-Z(n)$
+moves; and for every $n>2$ the second player has a winning strategy. The development also contains the collapse
+rule $011\to100$ on digit strings in the Fibonacci base, with its unique normal form and the exact number of
+steps. The theorems depend only on the axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+Throughout, $F_1=1$, $F_2=2$ and $F_{i+1}=F_i+F_{i-1}$, as in \cite{BEFM}, and $Z(n)$ is the number of terms
+of the Zeckendorf decomposition of $n$, the representation of $n$ as a sum of non-adjacent $F_i$. The game is
+defined in \cite[Definition~1.1]{BEFM}. It starts from an unordered list of $n$ copies of $F_1$. On each turn a
+player does one of the following moves:
+\begin{itemize}
+\item[(1)] if the list contains $F_{i-1}$ and $F_i$, change these to $F_{i+1}$;
+\item[(2a)] change $F_1,F_1$ to $F_2$;
+\item[(2b)] change $F_2,F_2$ to $F_1,F_3$;
+\item[(2c)] for $i\ge 3$, change $F_i,F_i$ to $F_{i-2},F_{i+1}$.
+\end{itemize}
+The two players alternate, and whoever moves last wins. We call (1) and (2a) \emph{combining moves} and (2b)
+and (2c) \emph{splitting moves}. The paper \cite{BEFM} proves that every game terminates at the Zeckendorf
+decomposition (Theorem~1.2), that the shortest game has $n-Z(n)$ moves (Theorem~1.3), and that Player~2 has a
+winning strategy for all $n>2$ (Theorem~1.7).
+
+This note describes a formalization of these statements in Lean~4 \cite{Lean} with Mathlib \cite{mathlib}.
+Section~\ref{sec:collapse} treats the rule $011\to100$ on sets of positions, which corresponds to move (1) on
+lists that have no repeated term before and after the move; its normal-form theorem is used for the terminal
+state of the game.
+Section~\ref{sec:game} contains the game, its invariants, termination and the length statements,
+Section~\ref{sec:winner} the winner, and Section~\ref{sec:lean} the correspondence with the Lean sources.
+
+\subsection*{Related formalizations}
+Zeckendorf's theorem is in Mathlib as \lean{Nat.zeckendorf} and \lean{Nat.zeckendorfEquiv}
+\cite{MathlibZeck}; its uniqueness lemma \lean{Nat.zeckendorf\_sum\_fib} is used in Section~\ref{sec:collapse}.
+The repository \cite{FP} formalizes the ordered variant of the game \cite{BLMVWW} in Lean~4; its module
+\lean{ClassicalGame.lean} contains the definition of the game above on multisets, the characterization of its
+terminal states and the shortest game length $n-Z(n)$, which parallel Theorem~\ref{thm:terminal} and
+Theorem~\ref{thm:length}(b),(c). The repository \cite{Atlas} contains a Lean~4 formalization of the accelerated
+Zeckendorf game, in which a move is applied with a multiplicity $m\ge1$, and the lemma
+\lean{bergman\_eq\_of\_value\_eq}, which is the uniqueness statement of Remark~\ref{rem:phi}. The record
+\cite{Needham} is a Lean~4 formalization of termination, confluence and the unique normal form of a family of
+set-based fusion rules for $s$-bonacci sequences, $s\ge2$. Letouzey's Coq development \cite{Letouzey} proves
+Zeckendorf's theorem and the correctness of a function \lean{norm} that turns an increasing list of ranks into
+the canonical decomposition by applying $\fib k+\fib(k+1)=\fib(k+2)$, highest terms first.
+
+\section{The collapse rule}\label{sec:collapse}
+Let $\fib$ be Mathlib's \lean{Nat.fib}, so $\fib 0=0$, $\fib 1=\fib 2=1$ and $F_i=\fib(i+1)$. A \emph{state} is
+a finite set $s\subset\N$, read as a digit string with a one at each position of $s$; its value is
+$v(s)=\sum_{i\in s}\fib i$. A \emph{collapse step} is available at $k$ when $k\in s$, $k+1\in s$ and
+$k+2\notin s$, and replaces $s$ by $(s\setminus\{k,k+1\})\cup\{k+2\}$: the pattern $011$ at positions
+$k+2,k+1,k$ becomes $100$. A state is \emph{collapsed} when it contains no two adjacent positions. Write
+$\zeta(m)$ for the list \lean{Nat.zeckendorf}~$m$ of the indices $k\ge2$ of the terms $\fib k$ of the
+Zeckendorf representation of $m$, so that $Z(m)$ is its length.
+
+\begin{theorem}\label{thm:collapse}
+\begin{itemize}
+\item[(a)] A collapse step preserves the value.
+\item[(b)] Every state reaches a collapsed state after finitely many collapse steps.
+\item[(c)] Let all positions of $s$ be at least $2$. If $t$ is collapsed and is reached from $s$ by collapse
+steps, then $t$ is the set of entries of $\zeta(v(s))$. In particular $t$ does not depend on the order of the
+steps.
+\item[(d)] Under the hypothesis of (c), every sequence of collapse steps from $s$ to a collapsed state has
+exactly $|s|-Z(v(s))$ steps, and such a sequence exists.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+(a) is $\fib(k+2)=\fib k+\fib(k+1)$. For (b), a step lowers $|s|$ by one, and a state that is not
+collapsed admits a step: if $k$ is the largest element of $s$ with $k+1\in s$, then $k+2\notin s$. The claim
+follows by strong induction on $|s|$. For (c), a step keeps all positions at least $2$, since the new position
+is $k+2$. The positions of a collapsed state with all positions at least $2$, listed in decreasing order, form
+a Zeckendorf representation in the sense of Mathlib (\lean{List.IsZeckendorfRep}), and
+\lean{Nat.zeckendorf\_sum\_fib} identifies this list with $\zeta$ of its value; by (a) the value is $v(s)$.
+For (d), $k$ steps remove $k$ positions and by (c) the collapsed state has $Z(v(s))$ positions.
+\end{proof}
+
+\begin{remark}\label{rem:phi}
+The same file treats the rule in base $\varphi=(1+\sqrt5)/2$: states are finite sets $s\subset\Z$ with value
+$\sum_{i\in s}\varphi^{i}$, and a step is defined as above. A step preserves the value because
+$\varphi^{k+2}=\varphi^{k+1}+\varphi^{k}$, every state reaches a collapsed state, and two collapsed states
+with the same value are equal; hence every state collapses to exactly one state. The uniqueness is reduced to
+Theorem~\ref{thm:collapse}(c): after a shift of all positions by a common $m$ into $[2,\infty)$, the identity
+$\varphi^{j}=\fib(j)\,\varphi+\fib(j-1)$ and the irrationality of $\varphi$ show that the two shifted sets have
+the same value in the Fibonacci base, and a collapsed set with all positions at least $2$ is determined by that
+value.
+\end{remark}
+
+\section{The game}\label{sec:game}
+\subsection{States and moves}
+A state of the game is a finitely supported function $s:\N\to\N$; $s(i)$ is the number of copies of $F_i$ in
+the list. Index $0$ is not used: the starting state has $s(0)=0$, and a move from a state with $s(0)=0$ leads to
+a state with the same property. Write $e_i$ for the state with one copy of $F_i$, so that
+$\start(n)=n\,e_1$. The moves are two inductive relations, in which $r$ is the rest of the list.
+
+\smallskip
+\begin{center}
+\begin{tabular}{lll}
+Lean constructor & move & rule of \cite{BEFM}\\\hline
+\lean{Combine.ones} & $r+2e_1\ \to\ r+e_2$ & (2a)\\
+\lean{Combine.consec}, $i\ge1$ & $r+e_i+e_{i+1}\ \to\ r+e_{i+2}$ & (1), index shifted by one\\
+\lean{Split.twos} & $r+2e_2\ \to\ r+e_1+e_3$ & (2b)\\
+\lean{Split.general}, $i\ge1$ & $r+2e_{i+2}\ \to\ r+e_i+e_{i+3}$ & (2c), index shifted by two
+\end{tabular}
+\end{center}
+\smallskip
+
+\noindent A \emph{move} is a combining move or a splitting move, and a state is \emph{terminal} when no move
+is available from it. In \cite{BEFM} the game ends when a player creates the Zeckendorf decomposition;
+Theorem~\ref{thm:terminal}(b) shows that for the states of a game this is the same condition. Put
+\[
+\val(s)=\sum_i s(i)\,F_i,\qquad \cnt(s)=\sum_i s(i),\qquad P(s)=\sum_i s(i)\,w(i),
+\]
+where $w(2)=9$ and $w(i)=3i+2$ for $i\ne2$.
+
+\subsection{Invariance and termination}
+\begin{theorem}\label{thm:term}
+\begin{itemize}
+\item[(a)] Every move preserves $\val$.
+\item[(b)] Every move strictly decreases the potential $P$.
+\item[(c)] The converse of the move relation is well founded; there is no infinite sequence of moves; and from
+every state some sequence of moves reaches a terminal state.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+(a) follows from the recurrence of $\fib$ in each of the four cases. For (b), the amount by which each move
+lowers $P$ is
+\begin{center}\small
+\begin{tabular}{ll@{\qquad}ll}
+(2a) & $2w(1)-w(2)=1$ & (2b) & $2w(2)-w(1)-w(3)=2$\\
+(1), $F_1,F_2$ & $w(1)+w(2)-w(3)=3$ & (2c), $F_3,F_3$ & $2w(3)-w(1)-w(4)=3$\\
+(1), $F_2,F_3$ & $w(2)+w(3)-w(4)=6$ & (2c), $F_4,F_4$ & $2w(4)-w(2)-w(5)=2$\\
+(1), $F_i,F_{i+1}$, $i\ge3$ & $3i-1$ & (2c), $F_{i+2},F_{i+2}$, $i\ge3$ & $3$
+\end{tabular}
+\end{center}
+With the weight $3i+2$ at every index, move (2b) would leave the sum unchanged; the value $w(2)=9$ makes the
+eight differences positive. In Lean the two fixed moves are closed by \lean{simp} and the two families by a
+case split on the definition of $w$ followed by \lean{omega}. (c) Since $P$ takes values in $\N$, the converse
+of the move relation is a subrelation of the inverse image of $<$ under $P$. For an infinite sequence
+$f(0),f(1),\dots$ of moves, $P(f(k))+k\le P(f(0))$ for all $k$ by induction, which fails at $k=P(f(0))+1$. The
+last assertion is a well-founded induction.
+\end{proof}
+
+The proof of termination in \cite[Lemma~2.1]{BEFM} uses the sum of the square roots of the indices.
+
+\subsection{The terminal state}
+Let $\zs(n)$ be the state with one copy of $F_i$ for each $i$ such that $i+1$ is an entry of $\zeta(n)$, and
+no other terms; it is the Zeckendorf decomposition of $n$ written as a state.
+
+\begin{theorem}\label{thm:terminal}
+\begin{itemize}
+\item[(a)] A terminal state $s$ with $s(0)=0$ equals $\zs(\val(s))$.
+\item[(b)] A state $t$ reached from $\start(n)$ by moves is terminal if and only if $t=\zs(n)$.
+\item[(c)] $\val(\zs(n))=n$ and $\cnt(\zs(n))=Z(n)$.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+Let $s$ be terminal with $s(0)=0$. Then $s(i)\le1$ for all $i$, since two copies of $F_i$ allow move (2a),
+(2b) or (2c); and if $s(i)\ge1$ with $i\ge1$ then $s(i+1)=0$, since otherwise move (1) is available. This is
+the argument of \cite[proof of Theorem~1.2]{BEFM}. Hence the set $\{i+1:\ s(i)\ne0\}$ is a collapsed state of
+Section~\ref{sec:collapse} with all positions at least $2$, with value $\val(s)$ and with $\cnt(s)$ elements.
+By the proof of Theorem~\ref{thm:collapse}(c) its decreasing list of positions is $\zeta(\val(s))$, which is
+(a). For (b), let $t$ be terminal and reached from $\start(n)$; then $\val(t)=n$ by
+Theorem~\ref{thm:term}(a), $t(0)=0$, and (a) gives $t=\zs(n)$. Conversely, by Theorem~\ref{thm:term}(c) some
+terminal state is reached from $\start(n)$, and it is $\zs(n)$ by the first half, so $\zs(n)$ is terminal.
+(c) follows, since $\zs(n)$ is reached from $\start(n)$ and is terminal.
+\end{proof}
+
+\subsection{Game lengths}
+A game from $s$ to $t$ with $L$ moves, of which $c$ are combining moves, is recorded by an inductive
+predicate \lean{Play L c s t}. A game on $n$ is \emph{complete} when it starts at $\start(n)$ and ends in a
+terminal state.
+
+\begin{theorem}\label{thm:length}
+Let a complete game on $n$ have $L$ moves, of which $c$ are combining moves.
+\begin{itemize}
+\item[(a)] $c=n-Z(n)$.
+\item[(b)] $L\ge n-Z(n)$.
+\item[(c)] Some complete game on $n$ has exactly $n-Z(n)$ moves, all of them combining moves.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+A combining move lowers $\cnt$ by one and a splitting move preserves it, so $\cnt(t)+c=\cnt(s)$ along every
+game from $s$ to $t$. Here $\cnt(\start(n))=n$, and the last state is $\zs(n)$ with $Z(n)$ terms by
+Theorem~\ref{thm:terminal}; this gives $c+Z(n)=n$. (b) follows from $c\le L$. For (c), call a state
+\emph{simple} when $s(i)\le1$ for all $i\ge2$. A simple state that is not terminal has a combining move to a
+simple state. Indeed, if some $i\ge1$ has $s(i)\ge1$ and $s(i+1)\ge1$, let $m$ be the largest such index; then
+$s(m+2)=0$, and combining $F_m,F_{m+1}$ into $F_{m+2}$ gives a simple state. Otherwise no splitting move and
+no move (1) is available, so move (2a) is, and $s(2)=0$ because $i=1$ is not such an index; the result has one
+copy of $F_2$. By well-founded induction on the move relation every simple state has a game to a terminal state
+that consists of combining moves only. The state $\start(n)$ is simple, and by (a) the length of that game is
+$n-Z(n)$.
+\end{proof}
+
+Statement (a) is stated as Theorem~1.3 of \cite{CDJ}. Statements (b) and (c) are the first assertion of
+\cite[Theorem~1.3]{BEFM}, where the game of length $n-Z(n)$ is the one in which the players always move on the
+largest summand \cite[Lemma~2.5]{BEFM}.
+
+\section{The winner}\label{sec:winner}
+\begin{definition}
+$\Wins$ and $\Loses$ are the mutually inductive predicates on states generated by the two rules: if $t$ is
+reached from $s$ by a move and $\Loses(t)$, then $\Wins(s)$; if $\Wins(t)$ for every $t$ reached from $s$ by a
+move, then $\Loses(s)$.
+\end{definition}
+
+$\Wins(s)$ says that the player about to move from $s$ has a winning strategy, and $\Loses(s)$ that the
+other player has one. A terminal state satisfies $\Loses$: the player who made the last move has won. Player~1
+is about to move from $\start(n)$, so the statement that Player~2 has a winning strategy is
+$\Loses(\start(n))$.
+
+\begin{lemma}\label{lem:det}
+For every state $s$, exactly one of $\Wins(s)$ and $\Loses(s)$ holds.
+\end{lemma}
+\begin{proof}
+Both halves are well-founded inductions on the move relation (Theorem~\ref{thm:term}(c)). If no move from $s$
+leads to a state with $\Loses$, then by induction every move leads to a state with $\Wins$, so $\Loses(s)$. If
+$\Wins(s)$ and $\Loses(s)$ both held, some move would lead to a state $t$ with $\Loses(t)$ and $\Wins(t)$.
+\end{proof}
+
+\begin{theorem}[{\cite[Theorem~1.7]{BEFM}}]\label{thm:winner}
+For every $n>2$, $\Loses(\start(n))$: Player~2 has a winning strategy in the Zeckendorf game on $n$. For
+$n=2$, $\Wins(\start(2))$.
+\end{theorem}
+
+The formal proof has the structure of the proof in \cite[Section~2.4]{BEFM}: an argument on the first rows of
+the game tree for $n\ge9$, and a finite computation for $3\le n\le8$. Both parts work with the states
+\[
+\st(a,b,c,d,e)=a\,e_1+b\,e_2+c\,e_3+d\,e_4+e\,e_5,
+\]
+so that $\start(n)=\st(n,0,0,0,0)$.
+
+\begin{lemma}\label{lem:moves}
+Let $e\le1$, and let $d=0$ or $e=0$. The states reached from $\st(a,b,c,d,e)$ by one move are exactly
+\begin{center}
+\begin{tabular}{ll@{\qquad}ll}
+$\st(a-2,b+1,c,d,e)$ & if $a\ge2$, & $\st(a+1,b-2,c+1,d,e)$ & if $b\ge2$,\\
+$\st(a-1,b-1,c+1,d,e)$ & if $a,b\ge1$, & $\st(a+1,b,c-2,d+1,e)$ & if $c\ge2$,\\
+$\st(a,b-1,c-1,d+1,e)$ & if $b,c\ge1$, & $\st(a,b+1,c,d-2,e+1)$ & if $d\ge2$.\\
+$\st(a,b,c-1,d-1,e+1)$ & if $c,d\ge1$, & &
+\end{tabular}
+\end{center}
+\end{lemma}
+
+The hypothesis excludes the two moves that produce $F_6$. In Lean the lemma is \lean{move\_st\_iff}; it is
+restated for the two predicates as \lean{wins\_st\_iff} ($\Wins$ of the state holds if and only if one of the
+seven moves is available and leads to a state with $\Loses$) and \lean{loses\_st\_iff} (every available one of
+the seven moves leads to a state with $\Wins$).
+
+\begin{proof}[Proof of Theorem~\ref{thm:winner} for $n\ge9$]
+Write $n=m+9$. The states used are the following, each with its notation in \cite{BEFM}, where $5=F_4$.
+\begin{center}
+\begin{tabular}{lll@{\qquad}lll}
+$S$ & $\{1^{n}\}$ & $\st(m+9,0,0,0,0)$ & $G$ & $\{1^{n-6}\wedge3^2\}$ & $\st(m+3,0,2,0,0)$\\
+$X$ & $\{1^{n-2}\wedge2\}$ & $\st(m+7,1,0,0,0)$ & $E$ & $\{1^{n-5}\wedge5\}$ & $\st(m+4,0,0,1,0)$\\
+$A$ & $\{1^{n-3}\wedge3\}$ & $\st(m+6,0,1,0,0)$ & $H$ & $\{1^{n-7}\wedge2\wedge5\}$ & $\st(m+2,1,0,1,0)$\\
+$D$ & $\{1^{n-5}\wedge2\wedge3\}$ & $\st(m+4,1,1,0,0)$ & $K$ & $\{1^{n-8}\wedge2\wedge3^2\}$ & $\st(m+1,1,2,0,0)$
+\end{tabular}
+\end{center}
+By Lemma~\ref{lem:det} it suffices to derive a contradiction from $\Wins(S)$. By Lemma~\ref{lem:moves} the only
+move from $S$ leads to $X$, so $\Loses(X)$. The move $F_1,F_2\to F_3$ leads from $X$ to $A$, so $\Wins(A)$. The
+only move from $A$ leads to $D$, so $\Loses(D)$. From $D$ the move $F_1,F_2\to F_3$ leads to $G$ and the move
+$F_2,F_3\to F_4$ leads to $E$, so $\Wins(G)$ and $\Wins(E)$. The only move from $E$ leads to $H$, so
+$\Loses(H)$. The move $F_3,F_3\to F_1,F_4$ leads from $K$ to $H$, so $\Wins(K)$. The moves from $G$ are
+$F_1,F_1\to F_2$, which leads to $K$, and $F_3,F_3\to F_1,F_4$, which leads to $E$; both satisfy $\Wins$, so
+$\Loses(G)$. This contradicts $\Wins(G)$ by Lemma~\ref{lem:det}.
+\end{proof}
+
+In \cite{BEFM} the tree is drawn in rows, the nodes are coloured by the player who has the winning strategy
+from them, and the step from $E$ to $G$ considers the node $\{1^{n-5}\wedge5\}$ on two consecutive rows. The
+predicates $\Wins$ and $\Loses$ refer to the player about to move and do not mention the row, so the state
+$E$ is used once as a child of $D$ and once as a child of $G$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:winner} for $3\le n\le 8$ and for $n=2$]
+A function \lean{evalTree}, with values in \lean{Bool}, evaluates the game tree on the states
+$\st(a,b,c,d,e)$ to a given depth $k$. In the mode that certifies $\Loses$ it checks the hypothesis of
+Lemma~\ref{lem:moves} and requires, for each of the seven moves that is available, that the resulting state is
+certified $\Wins$ at depth $k-1$; in the mode that certifies $\Wins$ it checks the hypothesis and requires that
+some available move leads to a state certified $\Loses$ at depth $k-1$; at depth $0$ it returns
+\lean{false}. The theorem \lean{evalTree\_sound} proves by induction on $k$, from \lean{loses\_st\_iff} and
+\lean{wins\_st\_iff}, that the value \lean{true} implies the corresponding predicate. For each
+$n\in\{3,\dots,8\}$ the term \lean{evalTree 12 true n 0 0 0 0} is shown to equal \lean{true} by
+\lean{decide}, that is, by evaluation in the Lean kernel, and likewise \lean{evalTree 3 false 2 0 0 0 0} for
+$n=2$.
+\end{proof}
+
+\section{Lean verification}\label{sec:lean}
+The sources consist of four files. The namespace is \lean{Constant.HarmonicCollapse} in the files
+\lean{HarmonicCollapse.lean} and \lean{CollapseLength.lean}, and \lean{ZeckendorfGame} in the other two.
+The formal statement of the main theorem is
+\begin{center}
+\lean{theorem player\_two\_wins (n : $\N$) (hn : 2 < n) : Loses (start n)}.
+\end{center}
+In \lean{play\_combine\_count}, \lean{play\_length\_ge} and \lean{exists\_shortest\_play} the number $Z(n)$ is
+\lean{(Nat.zeckendorf n).length}.
+
+The files are written for Lean 4.35.0 and Mathlib \lean{v4.35.0} (revision
+\lean{56a005855ea1}). They contain no \lean{sorry} and no \lean{native\_decide}; the
+finite cases of Theorem~\ref{thm:winner} are decided by kernel evaluation. The file \lean{AxiomCheck.lean}
+prints the axioms of every theorem in the table below: each depends only on \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound}. The compiler output and the axiom printout are in the folder
+\lean{verification} of the sources.
+
+\smallskip
+\begin{center}\footnotesize
+\begin{tabular}{lll}
+Statement & Lean name & File\\\hline
+collapse step, collapsed & \lean{Step}, \lean{Collapsed} & \lean{HarmonicCollapse}\\
+Theorem~\ref{thm:collapse}(a) & \lean{Step.value\_eq} & \lean{HarmonicCollapse}\\
+Theorem~\ref{thm:collapse}(b) & \lean{exists\_collapsed} & \lean{HarmonicCollapse}\\
+Theorem~\ref{thm:collapse}(c) & \lean{collapse\_eq\_zeckendorf}, \lean{collapse\_unique} & \lean{HarmonicCollapse}\\
+Theorem~\ref{thm:collapse}(d) & \lean{collapse\_length}, \lean{exists\_collapse\_of\_length} & \lean{CollapseLength}\\
+Remark~\ref{rem:phi} & \lean{PhiStep.value\_eq}, \lean{PhiCollapsed.eq\_of\_phiValue\_eq}, & \lean{HarmonicCollapse}\\
+ & \lean{existsUnique\_phiCollapse} & \\
+moves, $\val$, $\cnt$, $P$ & \lean{Move}, \lean{Terminal}, \lean{value}, \lean{count}, \lean{potential} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:term}(a) & \lean{Move.value\_eq} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:term}(b) & \lean{Move.potential\_lt} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:term}(c) & \lean{move\_wellFounded}, \lean{no\_infinite\_play}, & \lean{ZeckendorfGame}\\
+ & \lean{exists\_terminal} & \\
+Theorem~\ref{thm:terminal}(a) & \lean{Terminal.eq\_zeckState} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:terminal}(b) & \lean{terminal\_iff\_eq\_zeckState} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:terminal}(c) & \lean{value\_zeckState}, \lean{count\_zeckState} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:length}(a) & \lean{play\_combine\_count} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:length}(b) & \lean{play\_length\_ge} & \lean{ZeckendorfGame}\\
+Theorem~\ref{thm:length}(c) & \lean{exists\_shortest\_play} & \lean{ZeckendorfGame}\\
+Lemma~\ref{lem:det} & \lean{wins\_or\_loses}, \lean{not\_wins\_of\_loses} & \lean{ZeckendorfWinner}\\
+Lemma~\ref{lem:moves} & \lean{move\_st\_iff} & \lean{ZeckendorfWinner}\\
+Theorem~\ref{thm:winner}, $n\ge9$ & \lean{loses\_st\_of\_nine\_le} & \lean{ZeckendorfWinner}\\
+Theorem~\ref{thm:winner}, $3\le n\le8$ & \lean{evalTree\_sound}, \lean{loses\_st\_small} & \lean{ZeckendorfWinner}\\
+Theorem~\ref{thm:winner} & \lean{player\_two\_wins}, \lean{player\_one\_wins\_two} & \lean{ZeckendorfWinner}
+\end{tabular}
+\end{center}
+\smallskip
+
+\subsection*{Acknowledgement}
+The Lean development and this note were prepared with the assistance of AI systems; every formal statement is
+checked by the Lean kernel.
+
+\begin{thebibliography}{99}
+\bibitem{BEFM} P.~Baird-Smith, A.~Epstein, K.~Flint and S.~J.~Miller, The Zeckendorf Game, arXiv:1809.04881,
+2018.
+\bibitem{BLMVWW} I.~Bortnovskyi, M.~Lucas, S.~J.~Miller, I.~Vranesko, R.~Watson and C.~White, The Ordered
+Zeckendorf Game, arXiv:2508.20222, 2025.
+\bibitem{CDJ} J.~Cheigh, G.~Z.~Dantas e Moura, R.~Jeong, J.~Lehmann Duke, W.~Milgrim, S.~J.~Miller and
+P.~Ngamlamai, Towards the Gaussianity of Random Zeckendorf Games, arXiv:2210.11038, 2022.
+\bibitem{MathlibZeck} Y.~Dillies, \texttt{Mathlib/Data/Nat/Fib/Zeckendorf.lean}, in Mathlib \cite{mathlib},
+revision \texttt{56a005855ea1}.
+\bibitem{FP} Google DeepMind, \emph{formal-papers-2025}, Lean~4 sources, folder \texttt{arxiv/2508.20222} of the
+repository \texttt{github.com/google-deepmind/formal-papers-2025}, commit \texttt{b815034}, accessed December 5,
+2026.
+\bibitem{Letouzey} P.~Letouzey, Hofstadter's problem for curious readers, arXiv:1509.02479, 2015; Coq
+sources, file \texttt{Fib.v}, \texttt{github.com/letouzey/hofstadter\_g}, accessed December 5, 2026.
+\bibitem{mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proc. CPP 2020}, ACM, 2020, 367--381.
+\bibitem{Atlas} Meta Platforms, Inc.\ and affiliates, \emph{atlas-lean}, Lean~4 sources,
+\texttt{github.com/facebookresearch/atlas-lean}, files \texttt{AcceleratedZeckendorfGame.lean} and
+\texttt{BasePhiRepresentations.lean} under \texttt{MathlibExt}, accessed December 5, 2026.
+\bibitem{Lean} L.~de~Moura and S.~Ullrich, The Lean~4 theorem prover and programming language, in
+\emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput. Sci. 12699, Springer, 2021, 625--635.
+\bibitem{Needham} E.~Needham, \emph{A Lean 4 formalisation of unity-fusion, its normal form, and its ideal
+lattice}, version 1.0.0, Zenodo, 2026, doi:10.5281/zenodo.24730052.
+\end{thebibliography}
+\end{document}

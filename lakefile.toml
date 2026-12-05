@@ -1,0 +1,19 @@
+name = "zeckendorfGame"
+defaultTargets = ["HarmonicCollapse", "CollapseLength", "ZeckendorfGame", "ZeckendorfWinner"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "HarmonicCollapse"
+
+[[lean_lib]]
+name = "CollapseLength"
+
+[[lean_lib]]
+name = "ZeckendorfGame"
+
+[[lean_lib]]
+name = "ZeckendorfWinner"
