@@ -21,8 +21,9 @@
 \emergencystretch=3em
 \raggedbottom
 \begin{document}
+\ifdefined\XeTeXversion\special{pdf:docinfo << /Author (James Campbell Ross Stuart Kerr) >>}\fi
 \title[The Zeckendorf game in Lean]{The Zeckendorf game in Lean:\\ termination, game length, and the second player's win}
-\author{James C. Kerr}
+\author{James Campbell Ross Stuart Kerr}
 \date{December 5, 2026}
 \subjclass[2020]{Primary 91A46; Secondary 11B39, 68V20}
 \keywords{Zeckendorf game, Zeckendorf decomposition, Fibonacci numbers, combinatorial games, formal verification, Lean 4}

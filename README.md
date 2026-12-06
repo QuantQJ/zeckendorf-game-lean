@@ -26,7 +26,7 @@ written in the statements themselves.
 
 ## Paper
 
-`paper/zeckendorf_game.pdf` — J. C. Kerr, *The Zeckendorf game in Lean: termination, game length,
+`paper/zeckendorf_game.pdf` — James Campbell Ross Stuart Kerr, *The Zeckendorf game in Lean: termination, game length,
 and the second player's win*, Zenodo, 2026, [doi:10.5281/zenodo.24875611](https://doi.org/10.5281/zenodo.24875611).
 
 | Statement in the paper | Lean theorem |
