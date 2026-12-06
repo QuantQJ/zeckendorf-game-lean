@@ -68,7 +68,14 @@ Zeckendorf's theorem is in Mathlib as \lean{Nat.zeckendorf} and \lean{Nat.zecken
 The repository \cite{FP} formalizes the ordered variant of the game \cite{BLMVWW} in Lean~4; its module
 \lean{ClassicalGame.lean} contains the definition of the game above on multisets, the characterization of its
 terminal states and the shortest game length $n-Z(n)$, which parallel Theorem~\ref{thm:terminal} and
-Theorem~\ref{thm:length}(b),(c). The repository \cite{Atlas} contains a Lean~4 formalization of the accelerated
+Theorem~\ref{thm:length}(b),(c). The file \lean{ZeckendorfGame.lean} of the repository \cite{FPZG}, first
+committed on December 4, 2026, is a Lean~4 formalization of the game above on finitely supported functions
+$\N\to\N$. It contains proofs of termination (\lean{zeckendorfDigraph\_\allowbreak wellFounded\_flip}), of the terminal
+position (\lean{zeckendorfDigraph\_isSink\_iff\_eq\_\allowbreak zeckendorfBoard},
+\lean{zeckendorfDigraph\_terminal\_eq\_\allowbreak zeckendorfBoard}) and of the winner theorem of \cite{BEFM}
+(\lean{zeckendorfDigraph\_single\_zero\_\allowbreak isPPosition\_iff}). The corresponding results here,
+Theorem~\ref{thm:term}(c), Theorem~\ref{thm:terminal} and Theorem~\ref{thm:winner}, were proved
+independently. The repository \cite{Atlas} contains a Lean~4 formalization of the accelerated
 Zeckendorf game, in which a move is applied with a multiplicity $m\ge1$, and the lemma
 \lean{bergman\_eq\_of\_value\_eq}, which is the uniqueness statement of Remark~\ref{rem:phi}. The record
 \cite{Needham} is a Lean~4 formalization of termination, confluence and the unique normal form of a family of
@@ -378,6 +385,9 @@ revision \texttt{56a005855ea1}.
 \bibitem{FP} Google DeepMind, \emph{formal-papers-2025}, Lean~4 sources, folder \texttt{arxiv/2508.20222} of the
 repository \texttt{github.com/google-deepmind/formal-papers-2025}, commit \texttt{b815034}, accessed December 5,
 2026.
+\bibitem{FPZG} Google DeepMind, \emph{formal-papers}, Lean~4 sources, file
+\texttt{PaperLib/Combinatorics/\allowbreak ImpartialGame/\allowbreak ZeckendorfGame.lean} of the repository
+\texttt{github.com/google-deepmind/formal-papers}, commit \texttt{73c76b4b}, accessed December 5, 2026.
 \bibitem{Letouzey} P.~Letouzey, Hofstadter's problem for curious readers, arXiv:1509.02479, 2015; Coq
 sources, file \texttt{Fib.v}, \texttt{github.com/letouzey/hofstadter\_g}, accessed December 5, 2026.
 \bibitem{mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proc. CPP 2020}, ACM, 2020, 367--381.
