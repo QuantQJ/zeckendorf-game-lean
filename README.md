@@ -168,6 +168,11 @@ revision `56a005855ea17e0b0958f73ec801ae140b0a1679`.
 - P. Letouzey, [hofstadter_g](https://github.com/letouzey/hofstadter_g) (Coq), file `Fib.v`:
   Zeckendorf's theorem and a normalisation function on lists of ranks.
 
+## Feedback
+
+- If you know an earlier statement, proof or formalization of a result here, please [open an issue](https://github.com/QuantQJ/zeckendorf-game-lean/issues/new) with the reference.
+- Reports of an error, a gap in a proof, or a statement that does not say what this README claims are welcome the same way.
+
 ## License
 
 Lean sources: Apache-2.0. Credits are listed in `NOTICE`.
